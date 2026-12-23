@@ -22,7 +22,7 @@ let yourself: Player | null = null;
 let world: World | null = null;
 let camera: Camera | null = null;
 
-export let debug = true;
+export let debug = false;
 
 socket.once("init", (data: SerializedWorld) => {
     console.log("init");
@@ -79,60 +79,60 @@ socket.once("init", (data: SerializedWorld) => {
     });
 });
 
-socket.on("update_self", (playerData: SerializedPlayer) => {
+// Receive authoritative updates for the local player
+socket.on("tick_self", (playerData: SerializedPlayer) => {
     if (!world) {
-        console.warn("'update_self' event received before initialization");
+        console.warn("'tick_self' event received before initialization");
         return;
     }
 
     yourself = world.getOrCreatePlayer(playerData);
 });
 
-socket.on("update_player", (playerData: SerializedPlayer) => {
+// A new player has spawned in the world
+socket.on("spawn_player", (playerData: SerializedPlayer) => {
     if (!world) {
-        console.warn("'update_player' event received before initialization");
+        console.warn("'spawn_player' event received before initialization");
         return;
     }
 
     world.getOrCreatePlayer(playerData);
 });
 
-socket.on("tick_players", (players: SerializedPlayer[]) => {
+// Tick updates for other players
+socket.on("tick_player", (playerData: SerializedPlayer) => {
     if (!world) {
-        console.warn("'tick_players' event received before initialization");
+        console.warn("'tick_player' event received before initialization");
         return;
     }
 
-    for (let playerData of players) {
-        world.getOrCreatePlayer(playerData);
-    }
+    world.getOrCreatePlayer(playerData);
 });
 
-socket.on("spawn_foods", (foods: SerializedFood[]) => {
+// A single food has spawned
+socket.on("spawn_food", (foodData: SerializedFood) => {
     if (!world) {
-        console.warn("'spawn_foods' event received before initialization");
+        console.warn("'spawn_food' event received before initialization");
         return;
     }
 
-    for (let foodData of foods) {
-        world.getOrCreateFood(foodData);
-    }
+    world.getOrCreateFood(foodData);
 });
 
-socket.on("spawn_viruses", (viruses: SerializedVirus[]) => {
+// A single virus has spawned
+socket.on("spawn_virus", (virusData: SerializedVirus) => {
     if (!world) {
-        console.warn("'spawn_viruses' event received before initialization");
+        console.warn("'spawn_virus' event received before initialization");
         return;
     }
 
-    for (let virusData of viruses) {
-        world.getOrCreateVirus(virusData);
-    }
+    world.getOrCreateVirus(virusData);
 });
 
-socket.on("remove_player", (id: string) => {
+// Despawn entities when the server tells us they should be removed
+socket.on("despawn_player", (id: string) => {
     if (!world) {
-        console.warn("'remove_player' event received before initialization");
+        console.warn("'despawn_player' event received before initialization");
         return;
     }
 
@@ -143,22 +143,41 @@ socket.on("death", () => {
     window.location.reload(); // TODO: put up death screen and not reload
 });
 
-socket.on("remove_food", (id: string) => {
+socket.on("despawn_food", (id: string) => {
     if (!world) {
-        console.warn("'remove_food' event received before initialization");
+        console.warn("'despawn_food' event received before initialization");
         return;
     }
 
     world.removeFood(id);
 });
 
-socket.on("remove_virus", (id: string) => {
+socket.on("despawn_virus", (id: string) => {
     if (!world) {
-        console.warn("'remove_virus' event received before initialization");
+        console.warn("'despawn_virus' event received before initialization");
         return;
     }
 
     world.removeVirus(id);
+});
+
+// Tick updates for foods and viruses
+socket.on("tick_food", (foodData: SerializedFood) => {
+    if (!world) {
+        console.warn("'tick_food' event received before initialization");
+        return;
+    }
+
+    world.getOrCreateFood(foodData);
+});
+
+socket.on("tick_virus", (virusData: SerializedVirus) => {
+    if (!world) {
+        console.warn("'tick_virus' event received before initialization");
+        return;
+    }
+
+    world.getOrCreateVirus(virusData);
 });
 
 function updatePlayer() {

@@ -18,13 +18,22 @@ export interface ServerEventsMap {
  */
 export interface ClientEventsMap {
     init: (data: SerializedWorld) => void;
-    update_self: (data: SerializedPlayer) => void;
-    update_player: (data: SerializedPlayer) => void;
-    spawn_foods: (data: SerializedFood[]) => void;
-    remove_player: (id: string) => void;
-    remove_food: (id: string) => void;
-    remove_virus: (id: string) => void;
-    spawn_viruses: (data: SerializedVirus[]) => void;
-    tick_players: (data: SerializedPlayer[]) => void;
     death: () => void;
+
+    despawn_player: (id: string) => void;
+    despawn_food: (id: string) => void;
+    despawn_virus: (id: string) => void;
+
+    // remove_player: (id: string) => void;
+    // remove_food: (id: string) => void;
+    // remove_virus: (id: string) => void;
+
+    spawn_player: (data: SerializedPlayer) => void;
+    spawn_food: (data: SerializedFood) => void;
+    spawn_virus: (data: SerializedVirus) => void;
+
+    tick_self: (data: SerializedPlayer) => void;
+    tick_player: (data: SerializedPlayer) => void;
+    tick_food: (data: SerializedFood) => void;
+    tick_virus: (data: SerializedVirus) => void;
 }

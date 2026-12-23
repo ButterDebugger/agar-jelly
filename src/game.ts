@@ -16,6 +16,13 @@ const world = new World({
 generateFood(foodAmount);
 generateVirus(virusAmount);
 
+// Simple change-detection caches so we only emit tick_* events when
+// an entity's serialized state has actually changed since the last
+// time we sent it over the wire.
+const lastPlayerSnapshots = new Map<string, string>();
+const lastFoodSnapshots = new Map<string, string>();
+const lastVirusSnapshots = new Map<string, string>();
+
 export function init(io: IO) {
     console.log("game init");
 
@@ -49,8 +56,10 @@ export function init(io: IO) {
 
             let serializedPlayer = player.serialize();
 
-            socket.broadcast.emit("update_player", serializedPlayer);
-            socket.emit("update_self", serializedPlayer);
+            // Notify other players that a new player has spawned and
+            // send the initial state back to the joining player.
+            socket.broadcast.emit("spawn_player", serializedPlayer);
+            socket.emit("tick_self", serializedPlayer);
         });
 
         socket.on("direct_cells", (data) => {
@@ -67,9 +76,6 @@ export function init(io: IO) {
 
         socket.on("eject", () => {
             if (!socket.data.player) return;
-
-            let newFoods = [];
-
             for (let cell of socket.data.player.cells) {
                 if (cell.mass >= minEjectMass + ejectAmount) {
                     let food = world.getOrCreateFood({
@@ -83,18 +89,18 @@ export function init(io: IO) {
                             y: cell.dir.y * 10,
                         },
                     });
-                    newFoods.push(food.serialize());
+                    // Inform all clients about the newly spawned food piece
+                    io.emit("spawn_food", food.serialize());
 
                     cell.mass -= ejectAmount;
                 }
             }
-
-            io.emit("spawn_foods", newFoods);
         });
 
         socket.on("split", () => {
             if (!socket.data.player) return;
 
+            let hasSplit = false;
             for (let cell of Array.from(socket.data.player.cells)) {
                 if (cell.mass >= minSplitMass) {
                     socket.data.player.addCell({
@@ -112,9 +118,17 @@ export function init(io: IO) {
                         },
                     });
                     cell.mass /= 2;
-
-                    io.emit("update_player", socket.data.player.serialize());
+                    hasSplit = true;
                 }
+            }
+
+            // Broadcast the updated player state if any cells actually split
+            if (hasSplit && socket.data.player) {
+                const serializedPlayer = socket.data.player.serialize();
+                // Send precise state to the owner
+                socket.emit("tick_self", serializedPlayer);
+                // And a generic update for all other players
+                socket.broadcast.emit("tick_player", serializedPlayer);
             }
         });
 
@@ -122,23 +136,30 @@ export function init(io: IO) {
             if (!socket.data.player) return;
 
             world.removePlayer(socket.data.player.id);
-
-            socket.broadcast.emit("remove_player", socket.data.player.id);
             socket.data.player = null;
         });
     });
 
     world.on("remove_food", (food) => {
-        io.emit("remove_food", food.id);
+        // Despawn food for all clients when it is removed server-side
+        io.emit("despawn_food", food.id);
+        // Clear cached snapshot so a future entity with the same id
+        // (if ever reused) will be treated as new.
+        lastFoodSnapshots.delete(food.id);
     });
     world.on("remove_virus", (virus) => {
-        io.emit("remove_virus", virus.id);
+        // Despawn virus for all clients when it is removed server-side
+        io.emit("despawn_virus", virus.id);
+        lastVirusSnapshots.delete(virus.id);
     });
     world.on("remove_player", (player: Player) => {
         if (!player.socket) return;
 
-        player.socket.broadcast.emit("remove_player", player.id);
+        // Inform everyone except the removed player that this player
+        // should no longer be rendered.
+        player.socket.broadcast.emit("despawn_player", player.id);
         player.socket.emit("death");
+        lastPlayerSnapshots.delete(player.id);
     });
 
     ticker(tps, (delta) => {
@@ -150,24 +171,78 @@ export function init(io: IO) {
 
         // Add new foods
         if (foodAmount - world.foods.length > 0) {
-            io.emit(
-                "spawn_foods",
-                generateFood().map((p) => p.serialize()),
-            );
+            for (let food of generateFood()) {
+                io.emit("spawn_food", food.serialize());
+            }
         }
 
         // Add new viruses
         if (virusAmount - world.viruses.length > 0) {
-            io.emit(
-                "spawn_viruses",
-                generateVirus().map((p) => p.serialize()),
-            );
+            for (let virus of generateVirus()) {
+                io.emit("spawn_virus", virus.serialize());
+            }
         }
 
-        io.volatile.emit(
-            "tick_players",
-            world.players.map((p) => p.serialize()),
-        );
+        // Send per-entity tick updates so clients can update their
+        // local representations of all entities, but only if that
+        // entity's serialized state has changed since the last tick.
+        for (let player of world.players) {
+            const serializedPlayer = player.serialize();
+            const snapshot = JSON.stringify(serializedPlayer);
+            const prevSnapshot = lastPlayerSnapshots.get(player.id);
+
+            // Initialize cache for newly-seen players but avoid
+            // sending an immediate tick_*; their initial state is
+            // already communicated via spawn_player / tick_self.
+            if (prevSnapshot === undefined) {
+                lastPlayerSnapshots.set(player.id, snapshot);
+                continue;
+            }
+
+            if (snapshot === prevSnapshot) continue;
+            lastPlayerSnapshots.set(player.id, snapshot);
+
+            if (player.socket) {
+                // Precise state for the owning player
+                player.socket.volatile.emit("tick_self", serializedPlayer);
+                // Generic state for everyone else
+                player.socket.broadcast.volatile.emit("tick_player", serializedPlayer);
+            } else {
+                io.volatile.emit("tick_player", serializedPlayer);
+            }
+        }
+
+        for (let food of world.foods) {
+            const serializedFood = food.serialize();
+            const snapshot = JSON.stringify(serializedFood);
+            const prevSnapshot = lastFoodSnapshots.get(food.id);
+
+            if (prevSnapshot === undefined) {
+                lastFoodSnapshots.set(food.id, snapshot);
+                continue;
+            }
+
+            if (snapshot === prevSnapshot) continue;
+            lastFoodSnapshots.set(food.id, snapshot);
+
+            io.volatile.emit("tick_food", serializedFood);
+        }
+
+        for (let virus of world.viruses) {
+            const serializedVirus = virus.serialize();
+            const snapshot = JSON.stringify(serializedVirus);
+            const prevSnapshot = lastVirusSnapshots.get(virus.id);
+
+            if (prevSnapshot === undefined) {
+                lastVirusSnapshots.set(virus.id, snapshot);
+                continue;
+            }
+
+            if (snapshot === prevSnapshot) continue;
+            lastVirusSnapshots.set(virus.id, snapshot);
+
+            io.volatile.emit("tick_virus", serializedVirus);
+        }
     });
 }
 

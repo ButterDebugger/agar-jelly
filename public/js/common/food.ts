@@ -1,6 +1,8 @@
 import { Circle } from "@timohausmann/quadtree-ts";
 import World, { friction } from "./world.ts";
 
+export const speedFactor = 10;
+
 export interface FoodOptions {
     id: string;
     x: number;
@@ -59,8 +61,8 @@ export default class Food extends Circle {
     }
 
     tickPhysics(delta: number) {
-        this.x += this.vel.x * delta;
-        this.y += this.vel.y * delta;
+        this.x += this.vel.x * delta * speedFactor;
+        this.y += this.vel.y * delta * speedFactor;
 
         this.vel.x *= Math.pow(friction, delta);
         this.vel.y *= Math.pow(friction, delta);
