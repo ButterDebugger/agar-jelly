@@ -1,5 +1,5 @@
 import { Circle } from "@timohausmann/quadtree-ts";
-import World, { friction } from "./world.ts";
+import { World, friction } from "./world.ts";
 
 export interface VirusOptions {
     id: string;
@@ -19,7 +19,7 @@ export interface SerializedVirus {
     vel: { x: number; y: number };
 }
 
-export default class Virus extends Circle {
+export class Virus extends Circle {
     #mass: number = 0;
 
     world: World;

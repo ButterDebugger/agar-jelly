@@ -1,10 +1,10 @@
 import { Circle } from "@timohausmann/quadtree-ts";
-import Food from "./food.ts";
+import { Food } from "./food.ts";
 import { friction, tps } from "./world.ts";
-import Player, { consumeGainPercent, consumePercent } from "./player.ts";
-import Virus from "./virus.ts";
+import { Player, consumeGainPercent, consumePercent } from "./player.ts";
+import { Virus } from "./virus.ts";
 
-export const speedFactor = 500;
+export const cellSpeedFactor = 500;
 export const minMassDecay = 200;
 export const massDecayPercent = 0.00003;
 
@@ -26,7 +26,7 @@ export interface SerializedCell {
     dir: { x: number; y: number };
 }
 
-export default class Cell extends Circle {
+export class Cell extends Circle {
     #mass: number = 0;
 
     player: Player;
@@ -69,7 +69,7 @@ export default class Cell extends Circle {
 
     // Based on the mass, calculate the speed
     get speed() {
-        return (this.mass / Math.pow(this.mass, 1.33)) * speedFactor;
+        return (this.mass / Math.pow(this.mass, 1.33)) * cellSpeedFactor;
     }
 
     // Get parent player color

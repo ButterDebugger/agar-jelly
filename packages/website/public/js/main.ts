@@ -1,14 +1,18 @@
 import { getMouseX, getMouseY, isKeyPressed } from "./client/inputs.ts";
 import {} from "./start.ts";
 import Camera from "./client/camera.ts";
-import World, { type SerializedWorld } from "./common/world.ts";
-import type { SerializedPlayer } from "./common/player.ts";
-import type { SerializedFood } from "./common/food.ts";
-import type { SerializedVirus } from "./common/virus.ts";
-import type Player from "./common/player.ts";
+import {
+    World,
+    type Player,
+    type SerializedWorld,
+    type SerializedPlayer,
+    type SerializedFood,
+    type SerializedVirus,
+    type ClientEventsMap,
+    type ServerEventsMap,
+} from "@agar-jelly/simulation";
 import { io, Socket } from "socket.io-client";
 import { runAnimation } from "@debutter/helper";
-import type { ClientEventsMap, ServerEventsMap } from "./common/socket.ts";
 
 export const canvas = <HTMLCanvasElement>document.querySelector("canvas");
 if (!canvas) throw new Error("Canvas not found");

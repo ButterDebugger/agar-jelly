@@ -1,6 +1,6 @@
 import type { Socket } from "socket.io";
-import Cell, { type CellOptions, type SerializedCell } from "./cell.ts";
-import type World from "./world.ts";
+import { Cell, type CellOptions, type SerializedCell } from "./cell.ts";
+import type { World } from "./world.ts";
 import type { ClientEventsMap, ServerEventsMap } from "./socket.ts";
 
 export const minEjectMass = 20;
@@ -24,7 +24,7 @@ export interface SerializedPlayer {
     cells: SerializedCell[];
 }
 
-export default class Player {
+export class Player {
     world: World;
     id: string;
     name: string;

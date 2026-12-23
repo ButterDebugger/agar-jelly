@@ -1,7 +1,13 @@
 import { v4 as randomUUID } from "uuid";
-import ticker from "../public/js/common/ticker.ts";
-import World, { tps } from "../public/js/common/world.ts";
-import Player, { minEjectMass, ejectAmount, minSplitMass } from "../public/js/common/player.ts";
+import {
+    ticker,
+    World,
+    tps,
+    Player,
+    minEjectMass,
+    ejectAmount,
+    minSplitMass,
+} from "@agar-jelly/simulation";
 import type { IO } from "./index.ts";
 
 const randomInt = (min = 0, max = 1) => Math.floor(Math.random() * (max - min + 1) + min);

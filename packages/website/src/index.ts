@@ -4,8 +4,7 @@ import { serveStatic } from "hono/bun";
 import { Server, type DefaultEventsMap } from "socket.io";
 import { Server as Engine } from "@socket.io/bun-engine";
 import { init } from "./game.ts";
-import type Player from "../public/js/common/player.ts";
-import type { ClientEventsMap, ServerEventsMap } from "../public/js/common/socket.ts";
+import type { Player, ClientEventsMap, ServerEventsMap } from "@agar-jelly/simulation";
 
 const port = process.env.PORT ?? 3000;
 const isDev = process.env.NODE_ENV === "development";

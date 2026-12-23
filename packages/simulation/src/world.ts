@@ -1,9 +1,9 @@
 import { Quadtree } from "@timohausmann/quadtree-ts";
 import EventEmitter from "eventemitter3";
-import Player, { type PlayerOptions, type SerializedPlayer } from "./player.ts";
-import Food, { type FoodOptions, type SerializedFood } from "./food.ts";
-import Virus, { type SerializedVirus, type VirusOptions } from "./virus.ts";
-import type Cell from "./cell.ts";
+import { Player, type PlayerOptions, type SerializedPlayer } from "./player.ts";
+import { Food, type FoodOptions, type SerializedFood } from "./food.ts";
+import { Virus, type SerializedVirus, type VirusOptions } from "./virus.ts";
+import type { Cell } from "./cell.ts";
 
 export const tps = 60;
 export const friction = 0.94;
@@ -21,7 +21,7 @@ export interface SerializedWorld {
     viruses: SerializedVirus[];
 }
 
-export default class World extends EventEmitter {
+export class World extends EventEmitter {
     width: number;
     height: number;
     players: Player[];
