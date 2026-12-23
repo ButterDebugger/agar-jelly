@@ -1,18 +1,43 @@
 import { Circle } from "@timohausmann/quadtree-ts";
-import { friction } from "./world.js";
+import { World, friction } from "./world.ts";
 
-export default class Food extends Circle {
-    #mass;
+export const foodSpeedFactor = 10;
 
-    constructor(world, options = {}) {
+export interface FoodOptions {
+    id: string;
+    x: number;
+    y: number;
+    mass: number;
+    color: string;
+    vel?: { x: number; y: number };
+}
+
+export interface SerializedFood {
+    id: string;
+    x: number;
+    y: number;
+    mass: number;
+    color: string;
+    vel: { x: number; y: number };
+}
+
+export class Food extends Circle {
+    #mass: number = 0;
+
+    world: World;
+    id: string;
+    color: string;
+    vel: { x: number; y: number };
+    was?: { x: number; y: number; r: number };
+
+    constructor(world: World, options: FoodOptions) {
         super({
             x: options.x ?? 0,
             y: options.y ?? 0,
-            r: 0
+            r: 0,
         });
 
-        Object.defineProperty(this, "world", { value: world });
-
+        this.world = world;
         this.id = options.id;
         this.mass = options.mass ?? 0;
         this.color = options.color;
@@ -31,13 +56,13 @@ export default class Food extends Circle {
         this.r = Math.max(10, value);
     }
 
-    update(delta) {
+    update(delta: number) {
         this.tickPhysics(delta);
     }
 
-    tickPhysics(delta) {
-        this.x += this.vel.x * delta;
-        this.y += this.vel.y * delta;
+    tickPhysics(delta: number) {
+        this.x += this.vel.x * delta * foodSpeedFactor;
+        this.y += this.vel.y * delta * foodSpeedFactor;
 
         this.vel.x *= Math.pow(friction, delta);
         this.vel.y *= Math.pow(friction, delta);
@@ -56,14 +81,14 @@ export default class Food extends Circle {
     }
 
     // Serialize the data for sending
-    serialize() {
+    serialize(): SerializedFood {
         return {
             id: this.id,
             x: this.x,
             y: this.y,
             mass: this.mass,
             color: this.color,
-            vel: this.vel
+            vel: this.vel,
         };
     }
 }

@@ -1,20 +1,14 @@
 {
-  "name": "agar-jelly",
-  "version": "1.0.0",
-  "description": "A clone of the game Agar.io with multiplayer",
-  "module": "src/index.js",
-  "type": "module",
-  "scripts": {
-    "start": "node src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "author": "ButterDebugger",
-  "license": "MIT",
-  "dependencies": {
-    "@timohausmann/quadtree-ts": "^2.2.2",
-    "eventemitter3": "^5.0.1",
-    "express": "^4.19.2",
-    "socket.io": "^4.7.5",
-    "uuid": "^9.0.1"
-  }
+	"name": "agar-jelly",
+	"private": true,
+	"workspaces": [
+		"packages/**"
+	],
+	"scripts": {
+		"build:sim": "bun run --cwd packages/simulation build",
+		"dev": "bun run --cwd packages/website dev"
+	},
+	"devDependencies": {
+		"@types/bun": "latest"
+	}
 }

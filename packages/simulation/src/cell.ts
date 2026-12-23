@@ -1,25 +1,50 @@
 import { Circle } from "@timohausmann/quadtree-ts";
-import Food from "./food.js";
-import { friction } from "./world.js";
-import { consumeGainPercent, consumePercent } from "./player.js";
+import { Food } from "./food.ts";
+import { friction, tps } from "./world.ts";
+import { Player, consumeGainPercent, consumePercent } from "./player.ts";
+import { Virus } from "./virus.ts";
 
-export const maxSpeed = 10;
-export const minSpeed = 1;
-export const minMassDecay = 20;
+export const cellSpeedFactor = 500;
+export const minMassDecay = 200;
 export const massDecayPercent = 0.00003;
 
-export default class Cell extends Circle {
-    #mass;
+export interface CellOptions {
+    id: string;
+    x: number;
+    y: number;
+    mass: number;
+    dir?: { x: number; y: number };
+    vel?: { x: number; y: number };
+    speedMultiplier?: number;
+}
 
-    constructor(player, options = {}) {
+export interface SerializedCell {
+    id: string;
+    x: number;
+    y: number;
+    mass: number;
+    dir: { x: number; y: number };
+}
+
+export class Cell extends Circle {
+    #mass: number = 0;
+
+    player: Player;
+    id: string;
+    speedMultiplier: number;
+    dir: { x: number; y: number };
+    vel: { x: number; y: number };
+
+    was: { x: number; y: number; r: number } | undefined;
+
+    constructor(player: Player, options: CellOptions) {
         super({
             x: options.x ?? 0,
             y: options.y ?? 0,
-            r: 0
+            r: 0,
         });
 
-        Object.defineProperty(this, "player", { value: player });
-
+        this.player = player;
         this.id = options.id;
         this.mass = options.mass ?? 0;
         this.speedMultiplier = options.speedMultiplier ?? 1;
@@ -44,7 +69,7 @@ export default class Cell extends Circle {
 
     // Based on the mass, calculate the speed
     get speed() {
-        return (this.mass / Math.pow(this.mass, 1.33)) * 10;
+        return (this.mass / Math.pow(this.mass, 1.33)) * cellSpeedFactor;
     }
 
     // Get parent player color
@@ -52,13 +77,13 @@ export default class Cell extends Circle {
         return this.player.color;
     }
 
-    update(delta) {
+    update(delta: number) {
         this.tickPhysics(delta);
-        this.handleFoodCollision();
+        this.handleEating();
         this.handleMassDecay(delta);
     }
 
-    tickPhysics(delta) {
+    tickPhysics(delta: number) {
         // Move cell in direction
         let speed = this.speed;
 
@@ -77,15 +102,17 @@ export default class Cell extends Circle {
         this.y = Math.max(0, Math.min(this.player.world.height, this.y));
     }
 
-    handleFoodCollision() {
+    handleEating() {
         // Get nearby object in the worlds quadtree
         const elements = this.player.world.quadtree.retrieve(this);
 
         for (let element of elements) {
-            if (element instanceof Food || element instanceof Cell) {
+            if (element instanceof Food || element instanceof Cell || element instanceof Virus) {
                 if (this.mass * consumePercent <= element.mass) continue;
 
-                let dist = Math.sqrt(Math.pow(element.x - this.x, 2) + Math.pow(element.y - this.y, 2));
+                let dist = Math.sqrt(
+                    Math.pow(element.x - this.x, 2) + Math.pow(element.y - this.y, 2),
+                );
 
                 if (dist < this.r - element.r / 2) {
                     element.remove();
@@ -95,9 +122,9 @@ export default class Cell extends Circle {
         }
     }
 
-    handleMassDecay(delta) {
+    handleMassDecay(delta: number) {
         if (this.mass > minMassDecay) {
-            let decay = this.mass * massDecayPercent * delta;
+            let decay = (this.mass - this.mass * Math.pow(0.99997, this.mass / tps)) * delta;
 
             this.mass = Math.max(this.mass - decay, minMassDecay);
         }
@@ -112,13 +139,13 @@ export default class Cell extends Circle {
     }
 
     // Serialize the data for sending
-    serialize() {
+    serialize(): SerializedCell {
         return {
             id: this.id,
             x: this.x,
             y: this.y,
             mass: this.mass,
-            dir: this.dir
+            dir: this.dir,
         };
     }
 }
