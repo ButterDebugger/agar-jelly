@@ -6,7 +6,8 @@
 	],
 	"scripts": {
 		"build:sim": "bun run --cwd packages/simulation build",
-		"dev": "bun run --cwd packages/website dev"
+		"dev": "bun run --cwd packages/website dev",
+		"start": "bun run build:sim && bun run --cwd packages/website start"
 	},
 	"devDependencies": {
 		"@types/bun": "latest"
