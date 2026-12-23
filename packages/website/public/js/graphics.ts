@@ -1,4 +1,4 @@
-import { ctx } from "../main.ts";
+import { ctx } from "./main.ts";
 import type Camera from "./camera.ts";
 
 const gridSpacing = 100;

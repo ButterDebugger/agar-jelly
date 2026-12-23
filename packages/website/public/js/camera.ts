@@ -1,7 +1,7 @@
 import { Rectangle } from "@timohausmann/quadtree-ts";
 import { drawBackground, drawBlob, drawCenteredText } from "./graphics.ts";
 import { Cell, Food, Virus, type World } from "@agar-jelly/simulation";
-import { canvas, ctx, debug } from "../main.ts";
+import { canvas, ctx, debug } from "./main.ts";
 import { lerp } from "@debutter/helper";
 
 export default class Camera extends Rectangle {

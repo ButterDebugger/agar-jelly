@@ -1,6 +1,6 @@
-import { getMouseX, getMouseY, isKeyPressed } from "./client/inputs.ts";
+import { getMouseX, getMouseY, isKeyPressed } from "./inputs.ts";
 import {} from "./start.ts";
-import Camera from "./client/camera.ts";
+import Camera from "./camera.ts";
 import {
     World,
     type Player,
