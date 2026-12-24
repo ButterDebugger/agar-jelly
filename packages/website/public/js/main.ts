@@ -190,29 +190,36 @@ function updatePlayer() {
         return;
     }
 
-    // Calculate the angle
-    let center = yourself.getCenter();
-
     // Set the direction
     let cellDirectionData: Record<string, { x: number; y: number; speedMultiplier: number }> = {};
     let cellChanged = false;
 
-    // FIXME: this does not take the camera zoom into account
+    // [FIXME] this does not take the camera zoom into account
+    let mouse = {
+        y: getMouseY() + camera.offsetY,
+        x: getMouseX() + camera.offsetX,
+    };
+
+    // Calculate the center based on the average cell position
+    let center = { x: 0, y: 0 };
 
     for (let cell of yourself.cells) {
+        // Use the rendered position to match the camera
+        let x = cell.was?.x ?? cell.x;
+        let y = cell.was?.y ?? cell.y;
+
+        center.x += x;
+        center.y += y;
+
         // Calculate the angle
-        let mouse = {
-            y: getMouseY() + camera.offsetY,
-            x: getMouseX() + camera.offsetX,
-        };
-        let angle = Math.atan2(cell.y - mouse.y, cell.x - mouse.x);
+        let angle = Math.atan2(y - mouse.y, x - mouse.x);
         let dir = {
             x: Math.cos(angle),
             y: Math.sin(angle),
         };
 
         // calculate the distance
-        let dist = Math.sqrt(Math.pow(cell.x - mouse.x, 2) + Math.pow(cell.y - mouse.y, 2));
+        let dist = Math.sqrt(Math.pow(x - mouse.x, 2) + Math.pow(y - mouse.y, 2));
 
         // Normalize the direction vector
         let length = Math.sqrt(dir.x * dir.x + dir.y * dir.y);
@@ -241,6 +248,9 @@ function updatePlayer() {
         cell.dir.y = dir.y;
         cell.speedMultiplier = speedMultiplier;
     }
+
+    center.x /= yourself.cells.length;
+    center.y /= yourself.cells.length;
 
     // Update the camera
     camera.offsetX = center.x - canvas.width / 2;

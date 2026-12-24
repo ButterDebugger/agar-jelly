@@ -142,21 +142,6 @@ export class Player {
         return cell;
     }
 
-    getCenter() {
-        let sumX = 0;
-        let sumY = 0;
-
-        for (let cell of this.cells) {
-            sumX += cell.x;
-            sumY += cell.y;
-        }
-
-        return {
-            x: sumX / this.cells.length,
-            y: sumY / this.cells.length,
-        };
-    }
-
     removeCell(id: string) {
         let index = this.cells.findIndex((c) => c.id === id);
         if (index === -1) return false;

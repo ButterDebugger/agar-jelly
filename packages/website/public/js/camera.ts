@@ -83,7 +83,7 @@ export default class Camera extends Rectangle {
                 }
 
                 // Lerp between last rendered position and current position using delta
-                const lerpFactor = delta * 10;
+                const lerpFactor = 1 - Math.exp(-10 * delta);
 
                 let am = {
                     x: lerp(element.was.x, element.x, lerpFactor),
